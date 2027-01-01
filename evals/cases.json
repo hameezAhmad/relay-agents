@@ -1,0 +1,9 @@
+[
+  {"prompt": "Research my notes about agent systems and draft a short email about it", "expected_agents": ["researcher", "writer"]},
+  {"prompt": "Plan my study day and remember that I prefer morning deep work", "expected_agents": ["planner"]},
+  {"prompt": "Draft a polite email asking to reschedule our meeting", "expected_agents": ["writer"]},
+  {"prompt": "Explain what approval gates are from my notes", "expected_agents": ["researcher"]},
+  {"prompt": "Check data/sample/app.log for the crash and draft a remediation ticket", "expected_agents": ["it_support"]},
+  {"prompt": "Analyze data/sample/sales.csv and flag anomalies in revenue", "expected_agents": ["data_analyst"]},
+  {"prompt": "Check the incident log, then analyze data/sample/sales.csv for anomalies", "expected_agents": ["it_support", "data_analyst"]}
+]
