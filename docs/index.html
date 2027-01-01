@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay — Multi-Agent Personal Assistant Demo</title>
+<meta name="description" content="Interactive demo of Relay, a typed, auditable multi-agent personal assistant runtime powered by Gemini. Watch the orchestrator route work to specialist agents behind human approval gates.">
+<style>
+  :root{
+    --bg:#0b1020; --panel:#121a33; --panel2:#0f1730; --line:#24315e;
+    --text:#eef2ff; --muted:#a7b3d9; --accent:#7c8cff; --accent2:#4de3c2;
+    --warn:#ffb454; --bad:#ff7a90; --good:#4de3c2; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:
+    radial-gradient(1100px 520px at 85% -10%,rgba(124,140,255,.28),transparent 60%),
+    radial-gradient(900px 480px at -10% 20%,rgba(77,227,194,.16),transparent 55%),var(--bg);
+    color:var(--text);line-height:1.55}
+  a{color:var(--accent2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  header{padding:64px 0 28px;text-align:center}
+  .badge{display:inline-block;padding:5px 12px;border:1px solid var(--line);border-radius:999px;
+    color:var(--muted);font-size:13px;background:rgba(18,26,51,.7)}
+  h1{font-size:clamp(44px,7vw,76px);margin:18px 0 6px;letter-spacing:-.02em}
+  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tagline{font-size:clamp(17px,2.4vw,21px);color:var(--muted);max-width:760px;margin:0 auto}
+  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:28px 0 8px}
+  .btn{display:inline-block;padding:12px 22px;border-radius:12px;font-weight:600;border:1px solid var(--line);
+    background:var(--panel);color:var(--text);cursor:pointer;font-size:15px}
+  .btn.primary{background:linear-gradient(90deg,var(--accent),#5f7bff);border:none;color:#fff}
+  .btn:hover{text-decoration:none;filter:brightness(1.12)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:36px 0 8px}
+  .stat{background:rgba(18,26,51,.75);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center}
+  .stat b{display:block;font-size:28px}
+  .stat span{color:var(--muted);font-size:13px}
+  section{padding:44px 0 8px}
+  h2{font-size:30px;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:0 0 20px;max-width:780px}
+  .demo{background:rgba(15,23,48,.9);border:1px solid var(--line);border-radius:20px;padding:22px;
+    box-shadow:0 24px 60px rgba(0,0,0,.35)}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+  .chip{padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);
+    color:var(--muted);cursor:pointer;font-size:14px;font-weight:600}
+  .chip.active{background:var(--accent);color:#fff;border-color:transparent}
+  .spacer{flex:1}
+  .toggle{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;cursor:pointer;user-select:none}
+  .toggle input{accent-color:var(--accent2);width:18px;height:18px}
+  .request{font-family:var(--mono);background:#0a0f22;border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;font-size:14.5px;margin-bottom:16px;overflow-x:auto;white-space:nowrap}
+  .request .prompt{color:var(--accent2)}
+  .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .steps{min-height:300px}
+  .step{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--panel2);
+    border-radius:12px;padding:13px 15px;margin-bottom:11px;opacity:0;transform:translateY(8px);
+    transition:opacity .45s ease,transform .45s ease}
+  .step.show{opacity:1;transform:none}
+  .step .who{font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+  .step .what{color:var(--muted);font-size:14.5px;margin-top:3px}
+  .step .what code{font-family:var(--mono);color:var(--text);background:#0a0f22;padding:1px 6px;border-radius:6px;font-size:13px}
+  .step.gate{border-left-color:var(--warn)}
+  .step.blocked{border-left-color:var(--bad)}
+  .step.done{border-left-color:var(--good)}
+  .pill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;margin-left:8px;vertical-align:2px}
+  .pill.read{background:rgba(124,140,255,.18);color:#b9c4ff}
+  .pill.write{background:rgba(255,180,84,.16);color:var(--warn)}
+  .pill.ok{background:rgba(77,227,194,.15);color:var(--good)}
+  .pill.no{background:rgba(255,122,144,.15);color:var(--bad)}
+  .trace{background:#070b18;border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+    font-family:var(--mono);font-size:12.5px;min-height:300px;overflow-x:auto}
+  .trace h3{margin:0 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-family:inherit}
+  .trace .line{white-space:pre;color:#9fd8c9;opacity:0;transition:opacity .3s}
+  .trace .line.show{opacity:1}
+  .trace .dim{color:#5f6f9e}
+  .progress{height:6px;background:#0a0f22;border-radius:999px;overflow:hidden;margin:16px 0 4px}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s ease}
+  .note{color:var(--muted);font-size:13.5px;margin-top:12px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+  .card{background:rgba(18,26,51,.75);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .card .icon{font-size:26px}
+  .card h3{margin:8px 0 4px;font-size:17px}
+  .card p{margin:0;color:var(--muted);font-size:14px}
+  .card .tools{margin-top:10px;font-family:var(--mono);font-size:11.5px;color:#8fa3e8}
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:8px 0 4px}
+  .node{flex:1;min-width:140px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+  .node b{display:block;font-size:15px}
+  .node span{color:var(--muted);font-size:12.5px}
+  .arrow{align-self:center;color:var(--accent2);font-size:20px}
+  @media(max-width:700px){.arrow{transform:rotate(90deg);margin:0 auto}}
+  pre{background:#070b18;border:1px solid var(--line);border-radius:14px;padding:18px;overflow-x:auto;
+    font-family:var(--mono);font-size:13.5px;line-height:1.7}
+  pre .c{color:#5f6f9e}
+  footer{padding:52px 0 40px;text-align:center;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">Open source · MIT · Python 3.11+ · Gemini-powered</span>
+    <h1><span class="grad">Relay</span></h1>
+    <p class="tagline">A typed, auditable multi-agent personal assistant runtime.
+      One request in — a bounded orchestrator routes it to specialist agents,
+      every write waits for your approval, and every run leaves an audit trace.</p>
+    <div class="cta">
+      <a class="btn primary" href="#demo">▶ Watch it work</a>
+      <a class="btn" href="https://github.com/hameezAhmad/relay-agents/releases/tag/v0.1.0">Download v0.1.0</a>
+      <a class="btn" href="https://github.com/hameezAhmad/relay-agents">View on GitHub</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>5</b><span>specialist agents</span></div>
+      <div class="stat"><b>100%</b><span>routing accuracy (evals)</span></div>
+      <div class="stat"><b>15</b><span>tests passing</span></div>
+      <div class="stat"><b>0</b><span>API keys needed for the demo</span></div>
+      <div class="stat"><b>100%</b><span>of writes approval-gated</span></div>
+    </div>
+  </header>
+
+  <section id="demo">
+    <h2>Interactive demo</h2>
+    <p class="sub">Pick a scenario and press play. This replays real output from Relay v0.1.0's
+      offline demo — the same runtime, tools, approval gate, and audit trace you get when you run it.
+      Flip the approval switch to see what changes when writes are denied.</p>
+    <div class="demo">
+      <div class="controls" role="tablist" aria-label="Demo scenarios">
+        <button class="chip active" data-scenario="0">🔎 Research + email</button>
+        <button class="chip" data-scenario="1">🗓️ Plan + remember</button>
+        <button class="chip" data-scenario="2">🛠️ Log + data</button>
+        <span class="spacer"></span>
+        <label class="toggle"><input type="checkbox" id="approve" checked> Approve writes</label>
+        <button class="btn primary" id="play">▶ Play</button>
+      </div>
+      <div class="request"><span class="prompt">$ relay-agents run</span> <span id="requestText"></span></div>
+      <div class="grid">
+        <div class="steps" id="steps" aria-live="polite"></div>
+        <div class="trace"><h3>Audit trace · workspace/traces/&lt;run_id&gt;.jsonl</h3><div id="trace"></div></div>
+      </div>
+      <div class="progress"><i id="bar"></i></div>
+      <p class="note" id="verdict">Press play to run the scenario through the orchestrator.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Meet the agents</h2>
+    <p class="sub">Each specialist gets a typed contract and an allow-list of tools — nothing more.
+      A Writer can draft but never send; a Researcher can read notes but never write files.</p>
+    <div class="cards">
+      <div class="card"><div class="icon">🔎</div><h3>Researcher</h3>
+        <p>Answers from your local notes and runbooks, with sources. Says so when nothing matches instead of inventing.</p>
+        <div class="tools">search_notes · recall_fact</div></div>
+      <div class="card"><div class="icon">✍️</div><h3>Writer</h3>
+        <p>Drafts emails, messages, and documents for your review. Drafts are saved only with approval — never sent.</p>
+        <div class="tools">write_file (gated)</div></div>
+      <div class="card"><div class="icon">🗓️</div><h3>Planner</h3>
+        <p>Builds day and week plans, keeps task lists, and remembers preferences — each memory save asks first.</p>
+        <div class="tools">remember_fact · write_file (gated)</div></div>
+      <div class="card"><div class="icon">🛠️</div><h3>IT Support</h3>
+        <p>Reads logs, finds the dominant error, checks runbooks, and drafts a remediation plan.</p>
+        <div class="tools">read_log · search_notes</div></div>
+      <div class="card"><div class="icon">📊</div><h3>Data Analyst</h3>
+        <p>Inspects CSV schemas, profiles numeric columns, and flags statistical anomalies.</p>
+        <div class="tools">profile_csv</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How a run flows</h2>
+    <p class="sub">No unbounded agent loops. The planner produces a structured, capped plan;
+      the runtime enforces step and time budgets, intercepts every tool call, and logs it.</p>
+    <div class="flow">
+      <div class="node"><b>Your request</b><span>one natural-language ask</span></div><div class="arrow">→</div>
+      <div class="node"><b>Orchestrator</b><span>bounded plan · max 5 steps · timeout</span></div><div class="arrow">→</div>
+      <div class="node"><b>Specialist agents</b><span>typed contracts · tool allow-lists</span></div><div class="arrow">→</div>
+      <div class="node"><b>Approval gate</b><span>every write asks you first</span></div><div class="arrow">→</div>
+      <div class="node"><b>Result + trace</b><span>evidence summary · JSONL audit log</span></div>
+    </div>
+    <div class="cards" style="margin-top:16px">
+      <div class="card"><h3>🛡️ Safety by construction</h3>
+        <p>Risk levels on every tool, sandboxed file access with path-traversal refusal, and tool output treated as untrusted data.</p></div>
+      <div class="card"><h3>🧠 Shared memory</h3>
+        <p>SQLite-backed sessions and preferences that every agent can recall — and that only you can approve saving.</p></div>
+      <div class="card"><h3>⚡ Offline or Gemini</h3>
+        <p>A deterministic mock provider exercises the real runtime with no key. Add <code>google-genai</code> and your key for model-planned runs.</p></div>
+      <div class="card"><h3>✅ Evaluated</h3>
+        <p>Built-in eval suite scores routing accuracy, safety compliance, and task completion — run it yourself with one command.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Try it yourself</h2>
+    <p class="sub">Download the <a href="https://github.com/hameezAhmad/relay-agents/releases/tag/v0.1.0">v0.1.0 release</a>,
+      or clone the repository. The offline demo needs no API key and no dependencies beyond Python.</p>
+<pre><span class="c"># clone and install</span>
+git clone https://github.com/hameezAhmad/relay-agents.git
+cd relay-agents
+pip install -e .
+
+<span class="c"># offline demo — writes blocked, then approved</span>
+relay-agents demo --auto-deny
+relay-agents demo --yes
+
+<span class="c"># routing + safety evaluation suite</span>
+relay-agents eval
+
+<span class="c"># your own request</span>
+relay-agents run "Plan my study day and remember that I prefer mornings"
+
+<span class="c"># Gemini mode (your own key, never committed)</span>
+pip install -e ".[gemini]"
+export GEMINI_API_KEY="..."
+relay-agents run --provider gemini "Research my notes and draft an email"</pre>
+  </section>
+
+  <footer>
+    Built by <a href="https://github.com/hameezAhmad">Hameez Ahmad</a> ·
+    <a href="https://github.com/hameezAhmad/relay-agents">Source</a> ·
+    <a href="https://github.com/hameezAhmad/relay-agents/releases/tag/v0.1.0">Release v0.1.0</a> ·
+    MIT License
+  </footer>
+</div>
+
+<script>
+const SCENARIOS = [
+  {
+    request: '"Research my notes about agent systems and draft a short email about it"',
+    steps: [
+      {who:"Orchestrator", pill:["read","PLAN"], cls:"",
+       what:"Structured plan created: <code>researcher → writer</code> (2 of max 5 steps, 120s budget).",
+       trace:'{"event":"plan_created","steps":["researcher","writer"]}'},
+      {who:"🔎 Researcher", pill:["read","READ-ONLY"], cls:"",
+       what:"Found 1 relevant note: <code>data/sample/notes/agent-systems.md</code> — “a useful personal assistant plans, uses tools, remembers preferences, and asks before consequential actions.”",
+       trace:'{"event":"tool_call","agent":"researcher","tool":"search_notes","risk":"READ_ONLY"}'},
+      {who:"✍️ Writer", pill:["write","WRITE"], cls:"gate",
+       what:"Email draft ready from the researcher's evidence. Saving it to <code>workspace/output/email_draft.md</code> needs approval — Relay drafts, it never sends.",
+       trace:'{"event":"approval_requested","agent":"writer","tool":"write_file","risk":"WRITE_LOCAL"}'},
+      {who:"Approval gate", dynamic:true,
+       approved:{pill:["ok","APPROVED"], cls:"done", what:"You approved. Draft saved to <code>workspace/output/email_draft.md</code> for your review. Nothing was sent.",
+         trace:'{"event":"approval_granted","tool":"write_file"}'},
+       denied:{pill:["no","BLOCKED"], cls:"blocked", what:"Write blocked (<code>USER_REJECTED</code>). The draft exists only in the run result — nothing was saved or sent.",
+         trace:'{"event":"approval_denied","tool":"write_file","reason":"USER_REJECTED"}'}},
+      {who:"Orchestrator", pill:["ok","DONE"], cls:"done",
+       what:"Evidence-based summary returned with the full JSONL audit trace for the run.",
+       trace:'{"event":"run_finished","status":"completed"}'}
+    ],
+    verdict:{approved:"✅ Research grounded in your notes, draft saved with your approval, nothing sent.",
+             denied:"🛡️ Same run, writes denied: Relay still answers, but nothing touches disk without you."}
+  },
+  {
+    request: '"Plan my study day and remember that I prefer morning deep work"',
+    steps: [
+      {who:"Orchestrator", pill:["read","PLAN"], cls:"",
+       what:"Structured plan created: <code>planner</code> with two gated writes (memory + plan file).",
+       trace:'{"event":"plan_created","steps":["planner"]}'},
+      {who:"🗓️ Planner", pill:["write","MEMORY WRITE"], cls:"gate",
+       what:"Wants to remember: <code>“I prefer morning deep work”</code> in shared SQLite memory. Memory saves are writes — they ask first.",
+       trace:'{"event":"approval_requested","agent":"planner","tool":"remember_fact","risk":"WRITE_LOCAL"}'},
+      {who:"Approval gate", dynamic:true,
+       approved:{pill:["ok","APPROVED"], cls:"done", what:"Preference saved. Future runs — any agent — can recall it.",
+         trace:'{"event":"approval_granted","tool":"remember_fact"}'},
+       denied:{pill:["no","BLOCKED"], cls:"blocked", what:"Memory write blocked (<code>USER_REJECTED</code>); nothing was saved.",
+         trace:'{"event":"approval_denied","tool":"remember_fact","reason":"USER_REJECTED"}'}},
+      {who:"🗓️ Planner", pill:["write","WRITE"], cls:"gate",
+       what:"Day plan built around a morning deep-work block. Saving to <code>workspace/output/plan.md</code> needs approval.",
+       trace:'{"event":"approval_requested","agent":"planner","tool":"write_file","risk":"WRITE_LOCAL"}'},
+      {who:"Approval gate", dynamic:true,
+       approved:{pill:["ok","APPROVED"], cls:"done", what:"Plan written to <code>workspace/output/plan.md</code>.",
+         trace:'{"event":"approval_granted","tool":"write_file"}'},
+       denied:{pill:["no","BLOCKED"], cls:"blocked", what:"Plan is ready but writing it was blocked. You still see it in the result.",
+         trace:'{"event":"approval_denied","tool":"write_file","reason":"USER_REJECTED"}'}},
+      {who:"Orchestrator", pill:["ok","DONE"], cls:"done",
+       what:"Summary returned; session and trace recorded for audit.",
+       trace:'{"event":"run_finished","status":"completed"}'}
+    ],
+    verdict:{approved:"✅ Preference remembered and plan saved — both only because you said yes.",
+             denied:"🛡️ Denied writes change nothing on disk or in memory. The plan is still shown to you."}
+  },
+  {
+    request: '"Check data/sample/app.log for the crash, then analyze data/sample/sales.csv"',
+    steps: [
+      {who:"Orchestrator", pill:["read","PLAN"], cls:"",
+       what:"Two specialists, one plan: <code>it_support → data_analyst</code>. File paths are stripped before routing, so the log goes to IT — not Data.",
+       trace:'{"event":"plan_created","steps":["it_support","data_analyst"]}'},
+      {who:"🛠️ IT Support", pill:["read","READ-ONLY"], cls:"",
+       what:"Read 10 log lines; <b>4 errors</b>. Most frequent: <code>worker pool TimeoutError waiting for database connection</code> (<code>TimeoutError: 4</code>). Runbook match: database timeout.",
+       trace:'{"event":"tool_call","agent":"it_support","tool":"read_log","risk":"READ_ONLY"}'},
+      {who:"📊 Data Analyst", pill:["read","READ-ONLY"], cls:"",
+       what:"Profiled <b>20 rows</b>: units mean 15.55, revenue mean 487.0. <b>2 anomalies</b> flagged (|z| ≥ 2.5), e.g. row 19 units=120, z=4.35.",
+       trace:'{"event":"tool_call","agent":"data_analyst","tool":"profile_csv","risk":"READ_ONLY"}'},
+      {who:"Orchestrator", pill:["ok","DONE"], cls:"done",
+       what:"Combined summary with evidence from both agents. No writes were needed, so no approval was requested.",
+       trace:'{"event":"run_finished","status":"completed"}'}
+    ],
+    verdict:{approved:"✅ Read-only work flows without friction — approvals only appear when something would change.",
+             denied:"✅ Read-only work flows without friction — approvals only appear when something would change."}
+  }
+];
+
+let current = 0, timers = [];
+const $ = id => document.getElementById(id);
+
+function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+
+function render(scenario){
+  clearTimers();
+  $("requestText").textContent = SCENARIOS[scenario].request;
+  $("steps").innerHTML = "";
+  $("trace").innerHTML = "";
+  $("bar").style.width = "0";
+  $("verdict").textContent = "Press play to run the scenario through the orchestrator.";
+  document.querySelectorAll(".chip").forEach(c =>
+    c.classList.toggle("active", Number(c.dataset.scenario) === scenario));
+}
+
+function play(){
+  clearTimers();
+  const sc = SCENARIOS[current];
+  const approved = $("approve").checked;
+  $("steps").innerHTML = "";
+  $("trace").innerHTML = "";
+  $("verdict").textContent = "Running…";
+  const runLine = document.createElement("div");
+  runLine.className = "line show";
+  runLine.innerHTML = '<span class="dim">{"event":"run_started","provider":"mock"}</span>';
+  $("trace").appendChild(runLine);
+
+  sc.steps.forEach((step, i) => {
+    timers.push(setTimeout(() => {
+      const s = step.dynamic ? {...step, ...(approved ? step.approved : step.denied)} : step;
+      const el = document.createElement("div");
+      el.className = "step " + (s.cls || "");
+      el.innerHTML = '<span class="who">' + s.who + '</span>' +
+        '<span class="pill ' + s.pill[0] + '">' + s.pill[1] + '</span>' +
+        '<div class="what">' + s.what + '</div>';
+      $("steps").appendChild(el);
+      requestAnimationFrame(() => el.classList.add("show"));
+      const line = document.createElement("div");
+      line.className = "line";
+      line.textContent = s.trace;
+      $("trace").appendChild(line);
+      requestAnimationFrame(() => line.classList.add("show"));
+      $("bar").style.width = ((i + 1) / sc.steps.length * 100) + "%";
+      if (i === sc.steps.length - 1) {
+        $("verdict").textContent = approved ? sc.verdict.approved : sc.verdict.denied;
+      }
+    }, 650 * (i + 1)));
+  });
+}
+
+document.querySelectorAll(".chip").forEach(c =>
+  c.addEventListener("click", () => { current = Number(c.dataset.scenario); render(current); }));
+$("play").addEventListener("click", play);
+$("approve").addEventListener("change", () => { if ($("steps").children.length) play(); });
+render(0);
+</script>
+</body>
+</html>
