@@ -1,0 +1,10 @@
+2027-01-01T08:00:01 INFO api request completed in 42ms
+2027-01-01T08:00:04 INFO worker job 1042 started
+2027-01-01T08:00:09 WARN worker queue depth rising: 38
+2027-01-01T08:00:15 ERROR worker pool TimeoutError waiting for database connection
+2027-01-01T08:00:16 ERROR worker pool TimeoutError waiting for database connection
+2027-01-01T08:00:21 ERROR api upstream TimeoutError from worker service
+2027-01-01T08:00:30 INFO api health check ok
+2027-01-01T08:00:44 ERROR worker pool TimeoutError waiting for database connection
+2027-01-01T08:01:02 WARN worker retrying job 1042 (attempt 2)
+2027-01-01T08:01:20 INFO worker job 1042 completed after retry
