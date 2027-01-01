@@ -2,6 +2,8 @@
 
 **A typed, auditable multi-agent personal assistant runtime powered by Gemini.**
 
+**▶ [Live demo](https://hameezahmad.github.io/relay-agents/)** · [Download v0.1.0](https://github.com/hameezAhmad/relay-agents/releases/tag/v0.1.0)
+
 Relay is a general personal assistant you can actually inspect: a planner
 routes your request to specialist agents, every tool call is permission-checked,
 consequential actions pause for your approval, and every run leaves a
